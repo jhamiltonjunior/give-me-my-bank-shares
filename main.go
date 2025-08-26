@@ -20,6 +20,23 @@ type AppContext struct {
 	ExchangeRateAPIKey string
 }
 
+func enableCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
+		w.Header().Set("Access-Control-Max-Age", "86400")
+		w.Header().Set("Vary", "Origin")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (app *AppContext) portfolioValueHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
@@ -125,12 +142,25 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		response := map[string]string{
+			"message": "OK",
+		}
+
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			log.Printf("Erro ao codificar a resposta JSON: %v", err)
+		}
+	})
 	mux.HandleFunc("/v1/portfolio/value", appCtx.portfolioValueHandler)
 
 	port := "8080"
 	log.Printf("Servidor iniciado na porta %s", port)
 	log.Printf("Endpoint disponível em: POST http://localhost:%s/v1/portfolio/value", port)
-	if err := http.ListenAndServe(":"+port, mux); err != nil {
+	if err := http.ListenAndServe(":"+port, enableCORS(mux)); err != nil {
 		log.Fatalf("Não foi possível iniciar o servidor: %v", err)
 	}
 }
