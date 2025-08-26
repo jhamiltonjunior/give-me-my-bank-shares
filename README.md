@@ -6,6 +6,10 @@ Este projeto é um microsserviço de backend em **Golang**, construído em um di
 
 O serviço expõe um endpoint de API REST que recebe uma lista de tickers de ações dos EUA e suas quantidades, calcula o valor total da carteira em USD e o converte para BRL em tempo real.
 
+# Previa do Frontend
+
+![alt text](image.png)
+
 ## Stack Tecnológica
 
 -   **Linguagem:** Golang
